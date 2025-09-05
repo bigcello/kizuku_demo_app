@@ -88,7 +88,7 @@ class _CategoryIconCatalog {
 
   static const _items = <(String, IconData)>[
     ('タスク', Icons.task_alt),
-    ('星', Icons.star),
+    ('スター', Icons.star),
     ('バグ', Icons.bug_report),
     ('コード', Icons.code),
     ('ファイル', Icons.description),
