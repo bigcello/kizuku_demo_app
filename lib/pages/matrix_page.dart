@@ -13,6 +13,7 @@ class MatrixPage extends StatefulWidget {
     required this.editTask,
     required this.deleteTask,
     required this.moveTask,
+    required this.completeTask,
   });
 
   final Map<Quadrant, List<Task>> tasks;
@@ -20,18 +21,19 @@ class MatrixPage extends StatefulWidget {
   final EditTaskCb editTask;
   final DeleteTaskCb deleteTask;
   final MoveTaskCb moveTask;
+  final CompleteTaskCb completeTask;
 
   @override
   State<MatrixPage> createState() => _MatrixPageState();
 }
 
 class _MatrixPageState extends State<MatrixPage> {
-  Quadrant _open = Quadrant.importantUrgent; // 初期は左上を展開
+  Quadrant _open = Quadrant.importantUrgent;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('タスク管理')),
+      appBar: AppBar(title: const Text('タスク管理')), // ← 変更
       body: Padding(
         padding: const EdgeInsets.all(8.0),
         child: LayoutBuilder(
@@ -83,9 +85,16 @@ class _MatrixPageState extends State<MatrixPage> {
     );
   }
 
+  int _compareForList(Task a, Task b) {
+    if (a.completed != b.completed) {
+      return a.completed ? 1 : -1;
+    }
+    return compareDue(a.due, b.due);
+  }
+
   Widget _quadrantSection(BuildContext context, Quadrant q) {
     final list = [...widget.tasks[q]!];
-    list.sort((a, b) => compareDue(a.due, b.due));
+    list.sort(_compareForList);
 
     final isOpen = _open == q;
     final count = list.length;
@@ -96,7 +105,6 @@ class _MatrixPageState extends State<MatrixPage> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // ヘッダ（タップで開閉）＋ 件数（全角カッコ）
           InkWell(
             onTap: () => setState(() => _open = q),
             child: Container(
@@ -108,10 +116,7 @@ class _MatrixPageState extends State<MatrixPage> {
                   quadrantGlyph(q, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '${q.label}（$count）',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    child: Text('${q.label}（$count）', style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                   AnimatedRotation(
                     duration: const Duration(milliseconds: 180),
@@ -122,8 +127,6 @@ class _MatrixPageState extends State<MatrixPage> {
               ),
             ),
           ),
-
-          // ボディ（開いている時だけ）
           AnimatedCrossFade(
             duration: const Duration(milliseconds: 180),
             crossFadeState: isOpen ? CrossFadeState.showFirst : CrossFadeState.showSecond,
@@ -155,7 +158,7 @@ class _MatrixPageState extends State<MatrixPage> {
           direction: DismissDirection.endToStart,
           background: Container(
             alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 36), // 右寄りすぎ回避（少し左へ）
+            padding: const EdgeInsets.only(right: 36),
             color: Colors.red.withOpacity(0.85),
             child: const Icon(Icons.delete, color: Colors.white),
           ),
@@ -174,7 +177,20 @@ class _MatrixPageState extends State<MatrixPage> {
               moveTask: widget.moveTask,
               addTask: widget.addTask,
             ),
-            showTags: false, // ← Matrixページではタグ非表示
+            onToggleComplete: () async {
+              final toCompleted = !t.completed;
+              final ok = await showToggleCompleteConfirmDialog(
+                context,
+                title: t.title,
+                toCompleted: toCompleted,
+              );
+              if (!ok) return;
+              widget.completeTask(q, t);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(toCompleted ? '完了にしました: ${t.title}' : '未完了に戻しました: ${t.title}')),
+              );
+            },
+            showTags: false,
           ),
         );
       },

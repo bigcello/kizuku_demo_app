@@ -3,6 +3,7 @@ import '../models/task.dart';
 import '../widgets/task_tile.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/common.dart';
+import '../utils/due_utils.dart';
 
 class AllListPage extends StatelessWidget {
   const AllListPage({
@@ -12,6 +13,7 @@ class AllListPage extends StatelessWidget {
     required this.editTask,
     required this.deleteTask,
     required this.moveTask,
+    required this.completeTask,
   });
 
   final List<(Quadrant, Task)> data;
@@ -19,19 +21,32 @@ class AllListPage extends StatelessWidget {
   final EditTaskCb editTask;
   final DeleteTaskCb deleteTask;
   final MoveTaskCb moveTask;
+  final CompleteTaskCb completeTask;
+
+  List<(Quadrant, Task)> _sorted() {
+    final copy = [...data];
+    copy.sort((a, b) {
+      final ta = a.$2, tb = b.$2;
+      if (ta.completed != tb.completed) return ta.completed ? 1 : -1;
+      return compareDue(ta.due, tb.due);
+    });
+    return copy;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final sorted = _sorted();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('タスク一覧')),
-      body: data.isEmpty
+      appBar: AppBar(title: const Text('タスク一覧')), // ← 必要なら「すべてのタスク」から変更
+      body: sorted.isEmpty
           ? const Center(child: Text('タスクなし'))
           : ListView.separated(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-              itemCount: data.length,
+              itemCount: sorted.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade300),
               itemBuilder: (context, index) {
-                final (q, t) = data[index];
+                final (q, t) = sorted[index];
                 return Dismissible(
                   key: ValueKey('all_${t.id}'),
                   direction: DismissDirection.endToStart,
@@ -56,6 +71,20 @@ class AllListPage extends StatelessWidget {
                       moveTask: moveTask,
                       addTask: addTask,
                     ),
+                    onToggleComplete: () async {
+                      final toCompleted = !t.completed;
+                      final ok = await showToggleCompleteConfirmDialog(
+                        context,
+                        title: t.title,
+                        toCompleted: toCompleted,
+                      );
+                      if (!ok) return;
+                      completeTask(q, t);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(toCompleted ? '完了にしました: ${t.title}' : '未完了に戻しました: ${t.title}')),
+                      );
+                    },
+                    showTags: true,
                   ),
                 );
               },

@@ -55,6 +55,7 @@ class Task {
   final DateTime createdAt;
   final DateTime? due;
   final int? iconId;
+  final bool completed; // ← 追加
 
   const Task({
     required this.id,
@@ -63,9 +64,10 @@ class Task {
     required this.createdAt,
     this.due,
     this.iconId,
+    this.completed = false, // ← 追加（既定は未完了）
   });
 
-  // セントネルで「未指定」を表現し null 上書きを許容
+  // セントネルで「未指定」を表現し null/値の上書きを許容
   static const _unset = Object();
 
   Task copyWith({
@@ -75,6 +77,7 @@ class Task {
     DateTime? createdAt,
     Object? due = _unset,
     Object? iconId = _unset,
+    Object? completed = _unset, // ← 追加
   }) {
     return Task(
       id: id ?? this.id,
@@ -83,12 +86,14 @@ class Task {
       createdAt: createdAt ?? this.createdAt,
       due: identical(due, _unset) ? this.due : due as DateTime?,
       iconId: identical(iconId, _unset) ? this.iconId : iconId as int?,
+      completed: identical(completed, _unset) ? this.completed : completed as bool,
     );
   }
 }
 
-// CRUDコールバック型（ダイアログ/ページ間で共通）
-typedef AddTaskCb    = void Function(Quadrant q, String title, String? note, DateTime? due, int? iconId);
-typedef EditTaskCb   = void Function(Quadrant q, Task updated);
-typedef DeleteTaskCb = void Function(Quadrant q, Task task);
-typedef MoveTaskCb   = void Function(Quadrant from, Quadrant to, Task updated);
+// CRUD/操作コールバック型
+typedef AddTaskCb      = void Function(Quadrant q, String title, String? note, DateTime? due, int? iconId);
+typedef EditTaskCb     = void Function(Quadrant q, Task updated);
+typedef DeleteTaskCb   = void Function(Quadrant q, Task task);
+typedef MoveTaskCb     = void Function(Quadrant from, Quadrant to, Task updated);
+typedef CompleteTaskCb = void Function(Quadrant q, Task task); // ← 追加

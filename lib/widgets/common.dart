@@ -16,29 +16,31 @@ Chip tagChip(String label, {bool filled = false}) {
   return Chip(
     label: Text(label),
     labelStyle: TextStyle(
-      fontSize: 11,                    // ← 小さめ
-      fontWeight: FontWeight.w800,     // ← 文字はクッキリ
+      fontSize: 11,
+      fontWeight: FontWeight.w800,
       color: filled ? Colors.white : outlinedFg,
       height: 1.0,
     ),
     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    visualDensity: const VisualDensity(horizontal: -4, vertical: -4), // ← さらに小さく
-    labelPadding: const EdgeInsets.symmetric(horizontal: 6),          // ← 余白を控えめに
+    visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
+    labelPadding: const EdgeInsets.symmetric(horizontal: 6),
     shape: const StadiumBorder(),
-    backgroundColor: filled ? filledBg : Colors.transparent,          // ← 目立つ色
+    backgroundColor: filled ? filledBg : Colors.transparent,
     side: filled ? BorderSide.none : BorderSide(color: outlinedFg.withOpacity(0.8), width: 1),
   );
 }
 
 /// 固定配置のカテゴリアイコン（行高さが変わってもズレない）
-Widget categoryAvatar(Quadrant q, int? iconId) {
+Widget categoryAvatar(Quadrant q, int? iconId, {bool completed = false}) {
+  final bg = completed ? Colors.grey.withOpacity(0.2) : q.color.withOpacity(0.2);
+  final fg = completed ? Colors.grey : q.color.darken();
   return SizedBox.square(
     dimension: 42,
     child: Center(
       child: CircleAvatar(
         radius: 18,
-        backgroundColor: q.color.withOpacity(0.2),
-        child: Icon(CategoryIconCatalog.iconByIndex(iconId), color: q.color.darken()),
+        backgroundColor: bg,
+        child: Icon(CategoryIconCatalog.iconByIndex(iconId), color: fg),
       ),
     ),
   );
@@ -85,6 +87,29 @@ Future<bool> showDeleteConfirmDialog(BuildContext context, String title) async {
           style: FilledButton.styleFrom(backgroundColor: Colors.red),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text('削除'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+/// 汎用：完了/未完了トグルの確認（toCompleted=true なら完了に、false なら未完了に戻す）
+Future<bool> showToggleCompleteConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required bool toCompleted,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(toCompleted ? '完了の確認' : '未完了に戻す'),
+      content: Text(toCompleted ? '「$title」を完了にしますか？' : '「$title」を未完了に戻しますか？'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('キャンセル')),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(toCompleted ? '完了にする' : '未完了に戻す'),
         ),
       ],
     ),
